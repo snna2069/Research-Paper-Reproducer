@@ -1,6 +1,6 @@
-# Autonomous Research Paper Reproduction Agent
+# Research Paper Reproduction Agent
 
-An AI-powered system that takes a machine learning research paper PDF and automatically attempts to reproduce the experiment using LLM agents, RAG, and PyTorch.
+Point it at a machine learning paper PDF and it'll try to reproduce the experiment for you. It reads the paper, pulls out the key experiment details, writes a PyTorch training script, runs it, and spits out a reproducibility report.
 
 ## How It Works
 
@@ -11,29 +11,30 @@ PDF Paper --> [Ingest & Embed] --> [RAG Extract Config] --> [Generate Code]
 Report  <-- [Score & Report]  <-- [Evaluate]  <------  [Run Experiment]
 ```
 
-1. **Paper Ingestion** — Extracts text from the PDF, chunks it, and builds a FAISS vector store
-2. **Experiment Extraction** — Uses RAG queries against the paper to extract structured experiment details (dataset, model, optimizer, learning rate, metric, etc.)
-3. **Code Generation** — An LLM generates a complete PyTorch training script and YAML config
-4. **Experiment Runner** — Executes the generated training code in a sandboxed subprocess
-5. **Evaluation** — Compares the reproduced metric against the paper's reported result
-6. **Report Generation** — Produces a Markdown report with extracted config, generated code, results, and reproducibility score
+1. **Paper Ingestion** - Pulls text out of the PDF, chunks it up, and loads it into a FAISS vector store
+2. **Experiment Extraction** - Runs RAG queries against the paper to pull out structured details like dataset, model, optimizer, learning rate, metric, etc.
+3. **Code Generation** - An LLM writes a complete PyTorch training script and YAML config based on what it found
+4. **Experiment Runner** - Executes the generated training script in a subprocess
+5. **Evaluation** - Compares the reproduced metric against what the paper actually reported
+6. **Report Generation** - Writes a Markdown report with the extracted config, generated code, results, and reproducibility score
 
-## Quick Start
+## Getting Started
 
-### 1. Install Dependencies
+### 1. Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 2. Set Up API Key
+### 2. Add your API key
 
 ```bash
 cp .env.example .env
-# Edit .env and add your OpenAI API key
 ```
 
-### 3. Run
+Open `.env` and paste in your OpenAI API key. You can get one from [platform.openai.com/api-keys](https://platform.openai.com/api-keys).
+
+### 3. Run it
 
 ```bash
 python main.py --paper path/to/paper.pdf
@@ -45,51 +46,50 @@ python main.py --paper path/to/paper.pdf
 python main.py --paper <PDF_PATH> [OPTIONS]
 
 Options:
-  --paper        Path to research paper PDF (required)
-  --output-dir   Output directory (default: ./output)
-  --model        LLM model name (default: gpt-4o-mini)
-  --base-url     OpenAI-compatible API base URL (optional)
+  --paper        Path to the research paper PDF (required)
+  --output-dir   Where to save outputs (default: ./output)
+  --model        Which LLM to use (default: gpt-4o-mini)
+  --base-url     API base URL if you're using a different provider (optional)
 ```
 
 ### Examples
 
 ```bash
-# Basic usage
+# Basic
 python main.py --paper papers/resnet.pdf
 
-# Use GPT-4o for higher quality extraction
+# Use GPT-4o for better extraction quality
 python main.py --paper papers/resnet.pdf --model gpt-4o
 
-# Custom output directory
+# Save outputs to a custom directory
 python main.py --paper papers/resnet.pdf --output-dir ./results/resnet
 
-# Use a different OpenAI-compatible provider
+# Use a different provider
 python main.py --paper papers/resnet.pdf --base-url https://api.together.xyz/v1
 ```
 
 ## Output
 
-After running, the `output/` directory will contain:
+Everything lands in the `output/` folder (or wherever you point `--output-dir`):
 
-| File | Description |
-|------|-------------|
-| `report.md` | Full reproducibility report in Markdown |
-| `train.py` | Generated PyTorch training script |
-| `config.yaml` | Experiment configuration in YAML |
+| File | What it is |
+|------|------------|
+| `report.md` | Full reproducibility report |
+| `train.py` | The generated PyTorch training script |
+| `config.yaml` | Experiment config extracted from the paper |
 
 ## Project Structure
 
 ```
 ResearchPaperReproducer/
-├── main.py                 # CLI entry point and orchestrator
-├── requirements.txt        # Python dependencies
+├── main.py                 # Entry point and pipeline orchestrator
+├── requirements.txt        # Dependencies
 ├── .env.example            # API key template
-├── README.md               # This file
+├── README.md
 ├── src/
-│   ├── __init__.py
 │   ├── schemas.py          # Pydantic models (ExperimentConfig, ReproductionResult)
 │   ├── ingestion.py        # PDF loading, chunking, FAISS embedding
-│   ├── extractor.py        # RAG-based experiment detail extraction
+│   ├── extractor.py        # RAG-based experiment extraction
 │   ├── code_generator.py   # LLM-powered PyTorch code generation
 │   ├── runner.py           # Subprocess experiment execution
 │   ├── evaluator.py        # Reproducibility score computation
@@ -97,34 +97,32 @@ ResearchPaperReproducer/
 └── output/                 # Generated outputs (gitignored)
 ```
 
-## Architecture Details
+## Architecture
 
 ### Schemas (`schemas.py`)
 
-Pydantic models enforce structure throughout the pipeline:
+Three Pydantic models carry data through the pipeline:
 
-- **ExperimentConfig** — Extracted paper details (dataset, model, optimizer, lr, metric, etc.)
-- **ReproductionResult** — Training output (reproduced score, loss, success status)
-- **ReproducibilityReport** — Complete report combining config, result, and score
+- **ExperimentConfig** - everything extracted from the paper (dataset, model, optimizer, lr, metric, etc.)
+- **ReproductionResult** - what came out of training (reproduced score, loss, success/failure)
+- **ReproducibilityReport** - the full picture combining config, result, and score
 
 ### RAG Pipeline
 
-The extraction agent uses Retrieval-Augmented Generation:
-
 1. PDF text is split into ~1000-character chunks with 200-char overlap
 2. Chunks are embedded using OpenAI embeddings
-3. FAISS indexes the embeddings for fast similarity search
-4. The top-10 most relevant chunks are retrieved for each query
-5. An LLM synthesizes a structured JSON config from the retrieved context
+3. FAISS indexes them for fast similarity search
+4. The top 10 most relevant chunks are retrieved per query
+5. The LLM synthesizes a structured JSON config from those chunks
 
 ### Code Generation
 
-The LLM generates a self-contained PyTorch training script that:
+The generated training script:
 
-- Uses synthetic random data (no dataset downloads needed)
-- Builds a simplified version of the described model architecture
-- Trains for 1 epoch with the extracted hyperparameters
-- Outputs the evaluation metric in a parseable format
+- Uses random synthetic tensors (no dataset downloads needed)
+- Builds a simplified PyTorch model inspired by the paper's architecture
+- Trains for exactly 1 epoch with the extracted hyperparameters
+- Prints the final metric in a parseable format
 
 ### Reproducibility Score
 
@@ -132,7 +130,7 @@ The LLM generates a self-contained PyTorch training script that:
 score = 100 * (1 - |reported - reproduced| / max(|reported|, |reproduced|))
 ```
 
-Clamped to [0, 100]. A score of 100 means exact match; 0 means complete divergence or failure.
+Clamped between 0 and 100. A score of 100 means exact match; 0 means total divergence or a training failure.
 
 ## Configuration
 
@@ -143,12 +141,12 @@ Clamped to [0, 100]. A score of 100 means exact match; 0 means complete divergen
 | `OPENAI_API_KEY` | Your OpenAI API key (required) |
 | `OPENAI_API_BASE` | Custom API base URL (optional) |
 
-### Swapping LLM Providers
+### Using a Different Provider
 
-Any OpenAI-compatible API works. Pass `--base-url` to point at a different provider:
+Any OpenAI-compatible API works. Just pass `--base-url`:
 
 ```bash
-# Ollama (local)
+# Ollama running locally
 python main.py --paper paper.pdf --base-url http://localhost:11434/v1 --model llama3
 
 # Together AI
@@ -160,23 +158,23 @@ python main.py --paper paper.pdf --base-url https://your-resource.openai.azure.c
 
 ## Limitations
 
-This is an MVP designed to demonstrate the concept:
+This is an MVP, not a true replication tool:
 
-- **Synthetic data only** — Real datasets are not downloaded; random tensors are used
-- **1 epoch** — Training runs for a single epoch to keep execution fast
-- **Simplified models** — Generated architectures are approximations of the originals
-- **Score interpretation** — The reproducibility score reflects structural feasibility, not true replication
+- **Synthetic data only** - real datasets aren't downloaded; random tensors are used instead
+- **1 epoch** - training runs for a single epoch to keep things fast
+- **Simplified models** - generated architectures are rough approximations
+- **Score caveat** - the reproducibility score reflects structural feasibility, not exact numerical replication
 
-## Extending This Project
+## What's Next
 
-To evolve this into a full reproduction system:
+If you want to push this further:
 
-1. **Real datasets** — Add dataset downloaders (HuggingFace Datasets, torchvision, etc.)
-2. **Full training** — Run for the paper's reported number of epochs
-3. **Model registry** — Map common architectures (ResNet, BERT, etc.) to actual implementations
-4. **Multi-agent orchestration** — Use LangGraph for more sophisticated agent workflows
-5. **Hardware support** — Add GPU/multi-GPU training support
-6. **Paper comparison** — Compare reproductions across multiple papers
+1. **Real datasets** - hook into HuggingFace Datasets or torchvision
+2. **Full training runs** - train for the number of epochs the paper actually used
+3. **Model registry** - map known architectures (ResNet, BERT, etc.) to real implementations
+4. **Multi-agent orchestration** - use LangGraph for more complex agent workflows
+5. **GPU support** - add multi-GPU training
+6. **Cross-paper comparison** - run reproductions across multiple papers and compare
 
 ## License
 
