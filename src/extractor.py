@@ -10,8 +10,8 @@ import re
 
 from langchain_openai import ChatOpenAI
 from langchain_community.vectorstores import FAISS
-from langchain.chains import RetrievalQA
-from langchain.prompts import PromptTemplate
+from langchain_classic.chains import RetrievalQA
+from langchain_core.prompts import PromptTemplate
 
 from src.schemas import ExperimentConfig
 

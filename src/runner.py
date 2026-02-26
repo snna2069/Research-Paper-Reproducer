@@ -28,7 +28,7 @@ def run_experiment(
     3. Parses stdout for the RESULT line.
     4. Returns a ReproductionResult.
     """
-    output_path = Path(output_dir)
+    output_path = Path(output_dir).resolve()
     output_path.mkdir(parents=True, exist_ok=True)
 
     # Write generated files
