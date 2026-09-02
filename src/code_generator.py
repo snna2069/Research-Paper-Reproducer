@@ -6,6 +6,7 @@ configuration file based on the extracted experiment configuration.
 """
 
 import yaml
+import re
 from langchain_openai import ChatOpenAI
 from src.schemas import ExperimentConfig
 
@@ -74,16 +75,17 @@ def generate_training_code(config: ExperimentConfig, llm: ChatOpenAI) -> str:
     )
 
     response = llm.invoke(prompt)
+    if not isinstance(response.content, str):
+        raise ValueError("LLM returned training code in an unsupported format.")
     code = response.content.strip()
 
     # Strip markdown code fences if the LLM wraps the output
-    if code.startswith("```"):
-        lines = code.split("\n")
-        lines = lines[1:]  # Remove opening fence
-        if lines and lines[-1].strip() == "```":
-            lines = lines[:-1]  # Remove closing fence
-        code = "\n".join(lines)
+    fenced_match = re.match(r"^```(?:python)?\s*\n?(.*?)\n?```\s*$", code, re.DOTALL | re.IGNORECASE)
+    if fenced_match:
+        code = fenced_match.group(1).strip()
 
+    if not code:
+        raise ValueError("LLM returned empty training code.")
     return code
 
 

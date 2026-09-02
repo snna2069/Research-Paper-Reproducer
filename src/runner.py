@@ -9,6 +9,7 @@ the output metric.
 import subprocess
 import sys
 import re
+import math
 from pathlib import Path
 
 from src.schemas import ExperimentConfig, ReproductionResult
@@ -117,20 +118,38 @@ def _parse_training_output(
     """
     score = 0.0
     loss = float("inf")
+    found_result = False
 
     for line in stdout.strip().split("\n"):
         # Match RESULT:<anything>=<number>
         result_match = re.search(
-            r"RESULT:\s*\S+\s*=\s*([\d.]+(?:e[+-]?\d+)?)", line, re.IGNORECASE
+            r"RESULT:\s*(\S+)\s*=\s*(-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)",
+            line,
+            re.IGNORECASE,
         )
         if result_match:
-            score = float(result_match.group(1))
+            reported_metric = result_match.group(1)
+            if reported_metric.lower() != metric_name.lower():
+                continue
+            score = float(result_match.group(2))
+            found_result = True
 
         # Match loss values (take the last one found)
         loss_match = re.search(
-            r"[Ll]oss[:\s=]+([\d.]+(?:e[+-]?\d+)?)", line
+            r"[Ll]oss[:\s=]+(-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)",
+            line,
+            re.IGNORECASE,
         )
         if loss_match:
             loss = float(loss_match.group(1))
+
+    if not found_result:
+        raise ValueError(
+            f"Training output did not contain RESULT:{metric_name}=<value>."
+        )
+    if not math.isfinite(score):
+        raise ValueError("Training metric must be a finite number.")
+    if not math.isfinite(loss) and loss != float("inf"):
+        raise ValueError("Training loss must be a finite number.")
 
     return score, loss

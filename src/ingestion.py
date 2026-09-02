@@ -5,11 +5,11 @@ Loads a research paper PDF, chunks the text, embeds it,
 and stores it in a FAISS vector store for RAG retrieval.
 """
 
-import fitz  # PyMuPDF
+import pymupdf
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_openai import OpenAIEmbeddings
 from langchain_community.vectorstores import FAISS
 from langchain_core.documents import Document
+from langchain_core.embeddings import Embeddings
 from pathlib import Path
 
 
@@ -19,19 +19,29 @@ def load_pdf(pdf_path: str) -> str:
     if not path.exists():
         raise FileNotFoundError(f"PDF not found: {pdf_path}")
 
-    doc = fitz.open(str(path))
-    pages = []
-    for page in doc:
-        pages.append(page.get_text())
-    doc.close()
+    with pymupdf.open(str(path)) as doc:
+        pages = [page.get_text() for page in doc]
 
-    return "\n\n".join(pages)
+    text = "\n\n".join(pages).strip()
+    if not text:
+        raise ValueError(
+            f"No extractable text found in PDF '{pdf_path}'. "
+            "The paper may be scanned and require OCR."
+        )
+    return text
 
 
 def chunk_text(
     text: str, chunk_size: int = 1000, chunk_overlap: int = 200
 ) -> list[Document]:
     """Split extracted text into overlapping chunks for embedding."""
+    if not text.strip():
+        raise ValueError("Cannot chunk an empty paper.")
+    if chunk_size <= 0:
+        raise ValueError("chunk_size must be greater than zero.")
+    if chunk_overlap < 0 or chunk_overlap >= chunk_size:
+        raise ValueError("chunk_overlap must be non-negative and smaller than chunk_size.")
+
     splitter = RecursiveCharacterTextSplitter(
         chunk_size=chunk_size,
         chunk_overlap=chunk_overlap,
@@ -41,14 +51,14 @@ def chunk_text(
 
 
 def build_vector_store(
-    chunks: list[Document], embeddings: OpenAIEmbeddings
+    chunks: list[Document], embeddings: Embeddings
 ) -> FAISS:
     """Embed document chunks and store in a FAISS vector store."""
     return FAISS.from_documents(chunks, embeddings)
 
 
 def ingest_paper(
-    pdf_path: str, embeddings: OpenAIEmbeddings
+    pdf_path: str, embeddings: Embeddings
 ) -> tuple[FAISS, str]:
     """
     Full ingestion pipeline: PDF -> text -> chunks -> FAISS vector store.

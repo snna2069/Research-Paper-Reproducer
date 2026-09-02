@@ -94,9 +94,26 @@ def extract_experiment_config(
 
 def _parse_json_output(text: str) -> dict:
     """Parse JSON from LLM output, handling common formatting issues."""
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError("LLM returned an empty extraction response.")
+
+    # Prefer a fenced object when present; it can contain braces in string values.
+    code_match = re.search(
+        r"```(?:json)?\s*(\{.*?\})\s*```", text, re.DOTALL | re.IGNORECASE
+    )
+    if code_match:
+        try:
+            parsed = json.loads(code_match.group(1))
+            if isinstance(parsed, dict):
+                return parsed
+        except json.JSONDecodeError:
+            pass
+
     # Direct parse
     try:
-        return json.loads(text.strip())
+        parsed = json.loads(text.strip())
+        if isinstance(parsed, dict):
+            return parsed
     except json.JSONDecodeError:
         pass
 
@@ -106,17 +123,9 @@ def _parse_json_output(text: str) -> dict:
     )
     if json_match:
         try:
-            return json.loads(json_match.group())
-        except json.JSONDecodeError:
-            pass
-
-    # Try markdown code fence
-    code_match = re.search(
-        r"```(?:json)?\s*(\{.*?\})\s*```", text, re.DOTALL
-    )
-    if code_match:
-        try:
-            return json.loads(code_match.group(1))
+            parsed = json.loads(json_match.group())
+            if isinstance(parsed, dict):
+                return parsed
         except json.JSONDecodeError:
             pass
 

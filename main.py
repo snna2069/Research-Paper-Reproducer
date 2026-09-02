@@ -11,11 +11,13 @@ Usage:
 """
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
-from langchain_openai import ChatOpenAI, OpenAIEmbeddings
+from langchain_huggingface import HuggingFaceEmbeddings
+from langchain_openai import ChatOpenAI
 
 from src.ingestion import ingest_paper
 from src.extractor import extract_experiment_config
@@ -56,35 +58,50 @@ def main():
         default=None,
         help="OpenAI-compatible API base URL (optional)",
     )
+    parser.add_argument(
+        "--embedding-model",
+        default=os.getenv("LOCAL_EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2"),
+        help="Local Hugging Face embedding model (default: all-MiniLM-L6-v2)",
+    )
     args = parser.parse_args()
 
     load_dotenv()
 
     # --- Validate input ---
     paper_path = Path(args.paper)
-    if not paper_path.exists():
+    if not paper_path.is_file():
         print(f"Error: PDF not found at '{args.paper}'")
-        sys.exit(1)
+        return 1
     if not paper_path.suffix.lower() == ".pdf":
         print(f"Warning: File does not have .pdf extension: {args.paper}")
+
+    if not os.getenv("OPENAI_API_KEY"):
+        print(
+            "Error: OPENAI_API_KEY is not set. Copy .env.example to .env and "
+            "add your API key, or configure it in the environment."
+        )
+        return 1
 
     print(BANNER)
 
     # --- Initialize LLM + Embeddings ---
     llm_kwargs = {"model": args.model, "temperature": 0.1}
-    emb_kwargs = {}
-    if args.base_url:
-        llm_kwargs["base_url"] = args.base_url
-        emb_kwargs["base_url"] = args.base_url
+    base_url = args.base_url or os.getenv("OPENAI_API_BASE")
+    if base_url:
+        llm_kwargs["base_url"] = base_url
 
     llm = ChatOpenAI(**llm_kwargs)
-    embeddings = OpenAIEmbeddings(**emb_kwargs)
+    print(f"  Loading local embedding model: {args.embedding_model}")
+    embeddings = HuggingFaceEmbeddings(
+        model_name=args.embedding_model,
+        encode_kwargs={"normalize_embeddings": True},
+    )
 
     # =========================================================
     # STEP 1: Paper Ingestion
     # =========================================================
     print("[1/6] Ingesting paper...")
-    vector_store, raw_text = ingest_paper(str(paper_path), embeddings)
+    vector_store, _ = ingest_paper(str(paper_path), embeddings)
 
     # =========================================================
     # STEP 2: Experiment Extraction (RAG)
@@ -127,7 +144,7 @@ def main():
     # STEP 6: Report Generation
     # =========================================================
     print("\n[6/6] Generating report...")
-    report_md = generate_report(
+    generate_report(
         config=config,
         result=result,
         reproducibility_score=score,

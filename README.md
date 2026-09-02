@@ -32,7 +32,7 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Open `.env` and paste in your OpenAI API key. You can get one from [platform.openai.com/api-keys](https://platform.openai.com/api-keys).
+Open `.env` and paste in your chat provider API key. The default OpenAI-compatible setup uses OpenAI, but Groq works too (see the provider example below). Embeddings run locally and do not require an embedding API key.
 
 ### 3. Run it
 
@@ -50,6 +50,8 @@ Options:
   --output-dir   Where to save outputs (default: ./output)
   --model        Which LLM to use (default: gpt-4o-mini)
   --base-url     API base URL if you're using a different provider (optional)
+  --embedding-model
+                 Local Hugging Face embedding model (default: all-MiniLM-L6-v2)
 ```
 
 ### Examples
@@ -65,7 +67,7 @@ python main.py --paper papers/resnet.pdf --model gpt-4o
 python main.py --paper papers/resnet.pdf --output-dir ./results/resnet
 
 # Use a different provider
-python main.py --paper papers/resnet.pdf --base-url https://api.together.xyz/v1
+python main.py --paper papers/resnet.pdf --base-url https://api.groq.com/openai/v1 --model llama-3.3-70b-versatile
 ```
 
 ## Output
@@ -138,16 +140,23 @@ Clamped between 0 and 100. A score of 100 means exact match; 0 means total diver
 
 | Variable | Description |
 |----------|-------------|
-| `OPENAI_API_KEY` | Your OpenAI API key (required) |
-| `OPENAI_API_BASE` | Custom API base URL (optional) |
+| `OPENAI_API_KEY` | API key for the OpenAI-compatible chat provider (required; Groq keys work) |
+| `OPENAI_API_BASE` | Custom chat API base URL (optional) |
+| `LOCAL_EMBEDDING_MODEL` | Hugging Face model used for local embeddings (optional) |
 
 ### Using a Different Provider
 
-Any OpenAI-compatible API works. Just pass `--base-url`:
+Any OpenAI-compatible chat API works. Embeddings remain local, so no provider-specific
+embedding API is needed:
 
 ```bash
 # Ollama running locally
 python main.py --paper paper.pdf --base-url http://localhost:11434/v1 --model llama3
+
+# Groq
+OPENAI_API_KEY=gsk_your_groq_key
+OPENAI_API_BASE=https://api.groq.com/openai/v1
+python main.py --paper paper.pdf --model llama-3.3-70b-versatile
 
 # Together AI
 python main.py --paper paper.pdf --base-url https://api.together.xyz/v1 --model meta-llama/Llama-3-70b-chat-hf
