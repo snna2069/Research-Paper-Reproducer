@@ -184,7 +184,3 @@ If you want to push this further:
 4. **Multi-agent orchestration** - use LangGraph for more complex agent workflows
 5. **GPU support** - add multi-GPU training
 6. **Cross-paper comparison** - run reproductions across multiple papers and compare
-
-## License
-
-MIT
