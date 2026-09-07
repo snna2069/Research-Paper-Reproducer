@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 270" role="img" aria-labelledby="title desc">
+  <title id="title">Command line reproducibility score output</title>
+  <desc id="desc">A terminal-style output block showing the reported metric, reproduced metric, and computed reproducibility score.</desc>
+  <rect width="900" height="270" rx="18" fill="#f7f3ea"/>
+  <rect x="35" y="28" width="830" height="210" rx="10" fill="#102c35"/>
+  <rect x="35" y="28" width="830" height="35" rx="10" fill="#1d5961"/>
+  <circle cx="59" cy="45" r="5" fill="#de6b42"/><circle cx="78" cy="45" r="5" fill="#f4c35f"/><circle cx="97" cy="45" r="5" fill="#a9cbc5"/>
+  <text x="120" y="50" fill="#dce9e5" font-family="'Cascadia Mono', 'Courier New', monospace" font-size="13">output/report.md</text>
+  <text x="64" y="94" fill="#a9cbc5" font-family="'Cascadia Mono', 'Courier New', monospace" font-size="14">Metric (accuracy):</text>
+  <text x="64" y="126" fill="#fff" font-family="'Cascadia Mono', 'Courier New', monospace" font-size="15">Reported:    0.9200</text>
+  <text x="64" y="157" fill="#fff" font-family="'Cascadia Mono', 'Courier New', monospace" font-size="15">Reproduced:  0.8000</text>
+  <text x="64" y="195" fill="#f4c35f" font-family="'Cascadia Mono', 'Courier New', monospace" font-size="17" font-weight="700">Score:       86.96/100</text>
+</svg>

@@ -4,12 +4,9 @@ Point it at a machine learning paper PDF and it'll try to reproduce the experime
 
 ## How It Works
 
-```
-PDF Paper --> [Ingest & Embed] --> [RAG Extract Config] --> [Generate Code]
-                                                                  |
-                                                                  v
-Report  <-- [Score & Report]  <-- [Evaluate]  <------  [Run Experiment]
-```
+![Research paper reproduction pipeline](docs/pipeline.svg)
+
+The agent moves from source evidence to a runnable experiment in six stages:
 
 1. **Paper Ingestion** - Pulls text out of the PDF, chunks it up, and loads it into a FAISS vector store
 2. **Experiment Extraction** - Runs RAG queries against the paper to pull out structured details like dataset, model, optimizer, learning rate, metric, etc.
@@ -127,6 +124,8 @@ The generated training script:
 - Prints the final metric in a parseable format
 
 ### Reproducibility Score
+
+![Reproducibility score](docs/score.svg)
 
 ```
 score = 100 * (1 - |reported - reproduced| / max(|reported|, |reproduced|))
